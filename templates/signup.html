@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign up · Talk Like</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Talk <span>Like</span></a>
+      <div class="header-nav">
+        <select
+          class="lang-select"
+          id="langSelect"
+          onchange="setLang(this.value)"
+        >
+          <option value="en">🇬🇧 EN</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="pt">🇧🇷 PT</option>
+          <option value="ar">🇸🇦 AR</option>
+          <option value="zh">🇨🇳 ZH</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <div class="card card-sm" style="margin-top: 20px">
+        <h2
+          style="font-size: 22px; font-weight: bold; margin-bottom: 4px"
+          id="signupTitle"
+        >
+          Sign up
+        </h2>
+        <p class="text-muted mt-8" id="signupSub">
+          Create your account to track scores & duel 🎭
+        </p>
+
+        <div id="flashMsg"></div>
+
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 20px;
+          "
+        >
+          <div>
+            <label id="lblUsername">Username</label>
+            <input
+              type="text"
+              id="username"
+              autocomplete="username"
+              placeholder="coolplayer42"
+              maxlength="20"
+            />
+          </div>
+          <div>
+            <label id="lblEmail">Email</label>
+            <input
+              type="email"
+              id="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </div>
+          <div>
+            <label id="lblPassword">Password</label>
+            <input
+              type="password"
+              id="password"
+              autocomplete="new-password"
+              placeholder="at least 6 characters"
+              onkeydown="if (event.key === 'Enter') doSignup();"
+            />
+          </div>
+          <button
+            class="btn btn-primary btn-full"
+            id="signupBtn"
+            onclick="doSignup()"
+          >
+            Create account
+          </button>
+        </div>
+
+        <hr class="divider" />
+
+        <p class="text-center text-muted">
+          <span id="hasAccountText">Already have an account?</span>
+          <a
+            href="/login"
+            id="loginLink"
+            style="color: #f4a261; text-decoration: none; font-weight: bold"
+          >
+            Log in</a
+          >
+        </p>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footerText">Built with ❤️ · </span>
+      <a href="x.com/@2christaken" id="footerLink" target="_blank">chris</a>
+    </footer>
+
+    <script src="/static/i18n.js"></script>
+    <script>
+      window.firebaseConfig = {{ firebaseConfig | tojson }};
+    </script>
+    <script src="/static/firebase.js"></script>
+    <script>
+      const lang = localStorage.getItem("talklike_lang") || "en";
+      document.getElementById("langSelect").value = lang;
+      applySignupLang(lang);
+
+      function setLang(l) {
+        localStorage.setItem("talklike_lang", l);
+        applySignupLang(l);
+      }
+
+      function applySignupLang(l) {
+        const T = TRANSLATIONS[l] || TRANSLATIONS["en"];
+        document.documentElement.lang = l;
+        document.documentElement.dir = ["ar"].includes(l) ? "rtl" : "ltr";
+        document.getElementById("signupTitle").textContent =
+          T.signup || "Sign up";
+        document.getElementById("signupSub").textContent =
+          T.signupSub || "Create your account to track scores & duel 🎭";
+        document.getElementById("lblUsername").textContent =
+          T.username || "Username";
+        document.getElementById("lblEmail").textContent = T.email || "Email";
+        document.getElementById("lblPassword").textContent =
+          T.password || "Password";
+        document.getElementById("signupBtn").textContent =
+          T.createAccount || "Create account";
+        document.getElementById("hasAccountText").textContent =
+          T.hasAccount || "Already have an account?";
+        document.getElementById("loginLink").textContent =
+          " " + (T.loginLink || "Log in");
+        document.getElementById("footerText").textContent =
+          T.footer || "Built with ❤️ · ";
+        document.getElementById("footerLink").textContent =
+          T.footerLink || "chris";
+      }
+
+      async function doSignup() {
+        const username = document.getElementById("username").value.trim();
+        const email = document.getElementById("email").value.trim();
+        const pwd = document.getElementById("password").value;
+        const btn = document.getElementById("signupBtn");
+        const T =
+          TRANSLATIONS[localStorage.getItem("talklike_lang") || "en"] ||
+          TRANSLATIONS["en"];
+
+        if (!username || !email || !pwd)
+          return flash(T.fillFields || "Please fill all fields.", "error");
+        if (pwd.length < 6)
+          return flash(
+            T.pwdShort || "Password must be at least 6 characters.",
+            "error",
+          );
+        if (username.length < 2)
+          return flash(T.usernameShort || "Username too short.", "error");
+
+        btn.disabled = true;
+        btn.textContent = "...";
+
+        try {
+          await firebaseSignup(email, pwd, username);
+          window.location.href = "/";
+        } catch (e) {
+          flash(e.message || T.signupError || "Signup failed.", "error");
+          btn.disabled = false;
+          btn.textContent = T.createAccount || "Create account";
+        }
+      }
+
+      function flash(msg, type) {
+        const el = document.getElementById("flashMsg");
+        el.innerHTML = `<div class="flash flash-${type}" style="margin-top:14px;">${msg}</div>`;
+      }
+    </script>
+  </body>
+</html>

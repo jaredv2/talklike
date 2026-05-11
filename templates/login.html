@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login · Talk Like</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Talk <span>Like</span></a>
+      <div class="header-nav">
+        <select
+          class="lang-select"
+          id="langSelect"
+          onchange="setLang(this.value)"
+        >
+          <option value="en">🇬🇧 EN</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="pt">🇧🇷 PT</option>
+          <option value="ar">🇸🇦 AR</option>
+          <option value="zh">🇨🇳 ZH</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <div class="card card-sm" style="margin-top: 20px">
+        <h2
+          style="font-size: 22px; font-weight: bold; margin-bottom: 4px"
+          id="loginTitle"
+        >
+          Log in
+        </h2>
+        <p class="text-muted mt-8" id="loginSub">Welcome back 👋</p>
+
+        <div id="flashMsg"></div>
+
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 20px;
+          "
+        >
+          <div>
+            <label id="lblEmail">Email</label>
+            <input
+              type="email"
+              id="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </div>
+          <div>
+            <label id="lblPassword">Password</label>
+            <input
+              type="password"
+              id="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              onkeydown="if (event.key === 'Enter') doLogin();"
+            />
+          </div>
+          <button
+            class="btn btn-primary btn-full"
+            id="loginBtn"
+            onclick="doLogin()"
+          >
+            Log in
+          </button>
+        </div>
+
+        <hr class="divider" />
+
+        <p class="text-center text-muted">
+          <span id="noAccountText">No account?</span>
+          <a
+            href="/signup"
+            id="signupLink"
+            style="color: #f4a261; text-decoration: none; font-weight: bold"
+          >
+            Sign up</a
+          >
+        </p>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footerText">Built with ❤️ · </span>
+      <a href="x.com/@2christaken" id="footerLink" target="_blank">chris</a>
+    </footer>
+
+    <script src="/static/i18n.js"></script>
+    <script>
+      window.firebaseConfig = {{ firebaseConfig | tojson }};
+    </script>
+    <script src="/static/firebase.js"></script>
+    <script>
+      const lang = localStorage.getItem("talklike_lang") || "en";
+      document.getElementById("langSelect").value = lang;
+      applyAuthLang(lang);
+
+      function setLang(l) {
+        localStorage.setItem("talklike_lang", l);
+        applyAuthLang(l);
+      }
+
+      function applyAuthLang(l) {
+        const T = TRANSLATIONS[l] || TRANSLATIONS["en"];
+        document.documentElement.lang = l;
+        document.documentElement.dir = ["ar"].includes(l) ? "rtl" : "ltr";
+        document.getElementById("loginTitle").textContent = T.login || "Log in";
+        document.getElementById("loginSub").textContent =
+          T.loginSub || "Welcome back 👋";
+        document.getElementById("lblEmail").textContent = T.email || "Email";
+        document.getElementById("lblPassword").textContent =
+          T.password || "Password";
+        document.getElementById("loginBtn").textContent = T.login || "Log in";
+        document.getElementById("noAccountText").textContent =
+          T.noAccount || "No account?";
+        document.getElementById("signupLink").textContent =
+          " " + (T.signupLink || "Sign up");
+        document.getElementById("footerText").textContent =
+          T.footer || "Built with ❤️ · ";
+        document.getElementById("footerLink").textContent =
+          T.footerLink || "chris";
+      }
+
+      async function doLogin() {
+        const email = document.getElementById("email").value.trim();
+        const pwd = document.getElementById("password").value;
+        const btn = document.getElementById("loginBtn");
+        const T =
+          TRANSLATIONS[localStorage.getItem("talklike_lang") || "en"] ||
+          TRANSLATIONS["en"];
+
+        if (!email || !pwd)
+          return flash(T.fillFields || "Please fill all fields.", "error");
+        btn.disabled = true;
+        btn.textContent = "...";
+
+        try {
+          await firebaseLogin(email, pwd);
+          window.location.href = "/";
+        } catch (e) {
+          flash(e.message || T.loginError || "Login failed.", "error");
+          btn.disabled = false;
+          btn.textContent = T.login || "Log in";
+        }
+      }
+
+      function flash(msg, type) {
+        const el = document.getElementById("flashMsg");
+        el.innerHTML = `<div class="flash flash-${type}" style="margin-top:14px;">${msg}</div>`;
+      }
+    </script>
+  </body>
+</html>

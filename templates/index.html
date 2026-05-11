@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Talk Like</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <style>
+      .input-area {
+        max-width: 560px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .input-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .char-hint {
+        font-size: 12px;
+        color: #bbb;
+      }
+      .char-hint.warn {
+        color: #f4a261;
+      }
+      .result-card {
+        max-width: 560px;
+        width: 100%;
+        display: none;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .result-card.active {
+        display: flex;
+      }
+      .score-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .score-info {
+        flex: 1;
+      }
+      .breakdown {
+        border-top: 2px solid #f0f0f0;
+        padding-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      [dir="rtl"] .input-footer {
+        flex-direction: row-reverse;
+      }
+      [dir="rtl"] .score-row {
+        flex-direction: row-reverse;
+      }
+      [dir="rtl"] .score-info {
+        text-align: right;
+      }
+      .score-stats {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .stat-label {
+        color: #999;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .stat-value {
+        font-size: 20px;
+        font-weight: bold;
+        color: #222;
+      }
+      .stat-value.high-score {
+        color: #f4a261;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Talk <span>Like</span></a>
+      <div class="header-nav">
+        <a class="nav-link" href="/leaderboard" id="navLeaderboard"
+          >🏆 Leaderboard</a
+        >
+        <a class="nav-link hidden" href="/duel" id="navDuel">⚔️ Duel</a>
+        <span id="authNav"></span>
+        <select
+          class="lang-select"
+          id="langSelect"
+          onchange="setLang(this.value)"
+        >
+          <option value="en">🇬🇧 EN</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="pt">🇧🇷 PT</option>
+          <option value="ar">🇸🇦 AR</option>
+          <option value="zh">🇨🇳 ZH</option>
+        </select>
+        <div class="score-stats">
+          <div class="stat-item">
+            <div class="stat-label" id="lblScore">Score</div>
+            <div class="stat-value" id="scoreCount">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label" id="lblHighScore">High</div>
+            <div class="stat-value high-score" id="highScoreCount">0</div>
+          </div>
+        </div>
+        <div class="badge" id="roundBadge">Round 1</div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Persona card -->
+      <div class="card persona-card" id="personaCard">
+        <div class="persona-sublabel" id="subtitleLabel">
+          Talk like...
+        </div>
+        <span class="persona-emoji" id="personaEmoji">🎭</span>
+        <div class="persona-name" id="personaName">Loading...</div>
+      </div>
+
+      <!-- Input -->
+      <div class="input-area" id="inputArea">
+        <textarea
+          id="userInput"
+          rows="4"
+          placeholder="Write a few sentences as this persona..."
+          oninput="onInput()"
+          onkeydown="onKeyDown(event)"
+        ></textarea>
+        <div class="input-footer">
+          <span class="char-hint" id="charHint"></span>
+          <div style="display: flex; gap: 8px">
+            <button
+              class="btn btn-secondary"
+              id="skipBtn"
+              onclick="skipPersona()"
+            >
+              Skip
+            </button>
+            <button
+              class="btn btn-primary"
+              id="sendBtn"
+              onclick="doSubmit()"
+              disabled
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading" id="loading">
+        <div class="spinner">⏳</div>
+        <div class="loading-text" id="judgingText">Judging you...</div>
+      </div>
+
+      <!-- Result -->
+      <div class="result-card card" id="resultCard">
+        <div class="score-row">
+          <div class="grade-box" id="gradeBox">
+            <div class="grade-letter" id="gradeLetter">-</div>
+            <div class="grade-word" id="gradeWord"></div>
+          </div>
+          <div class="score-info">
+            <div class="score-number" id="scoreNumber">0<span>/100</span></div>
+            <div class="verdict" id="verdictText"></div>
+          </div>
+        </div>
+        <div class="breakdown">
+          <div class="section-label" id="lblBreakdown">Breakdown</div>
+          <div class="bar-row">
+            <div class="bar-label" id="lblVocab">Vocabulary</div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barVocab"></div>
+            </div>
+            <div class="bar-val" id="valVocab">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" id="lblTone">Tone</div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barTone"></div>
+            </div>
+            <div class="bar-val" id="valTone">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" id="lblAuth">Authenticity</div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barAuth"></div>
+            </div>
+            <div class="bar-val" id="valAuth">0</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label" id="lblCreat">Creativity</div>
+            <div class="bar-track">
+              <div class="bar-fill" id="barCreat"></div>
+            </div>
+            <div class="bar-val" id="valCreat">0</div>
+          </div>
+        </div>
+        <button
+          class="btn btn-orange btn-full"
+          id="nextBtn"
+          onclick="nextPersona()"
+        >
+          Next Persona →
+        </button>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footerText">Built with ❤️ by </span>
+      <a href="https://x.com/@2christaken" id="footerLink" target="_blank">chris</a>
+    </footer>
+
+    <script src="/static/i18n.js"></script>
+    <script>
+      window.firebaseConfig = {{ firebaseConfig | tojson }};
+    </script>
+    <script src="/static/firebase.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Duel · Talk Like</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <style>
+      .tab-bar {
+        display: flex;
+        gap: 0;
+        border: 3px solid #222;
+        border-radius: 10px;
+        overflow: hidden;
+        max-width: 420px;
+        width: 100%;
+      }
+      .tab {
+        flex: 1;
+        padding: 10px;
+        text-align: center;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: bold;
+        background: #fff;
+        color: #888;
+        border: none;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .tab.active {
+        background: #222;
+        color: #fff;
+      }
+      .settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f0f0;
+      }
+      .settings-row:last-child {
+        border-bottom: none;
+      }
+      .settings-label {
+        font-size: 14px;
+        color: #444;
+      }
+      .settings-val {
+        font-size: 14px;
+        font-weight: bold;
+        color: #222;
+      }
+      select.setting-select {
+        font-family: inherit;
+        font-size: 14px;
+        border: 2px solid #222;
+        border-radius: 6px;
+        padding: 4px 8px;
+        background: #fff;
+        cursor: pointer;
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Talk <span>Like</span></a>
+      <div class="header-nav">
+        <a class="nav-link" href="/leaderboard" id="navLeaderboard"
+          >🏆 Leaderboard</a
+        >
+        <span id="authNav"></span>
+        <select
+          class="lang-select"
+          id="langSelect"
+          onchange="setLang(this.value)"
+        >
+          <option value="en">🇬🇧 EN</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="pt">🇧🇷 PT</option>
+          <option value="ar">🇸🇦 AR</option>
+          <option value="zh">🇨🇳 ZH</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <!-- Auth gate -->
+      <div
+        class="card card-sm"
+        id="authGate"
+        style="text-align: center; display: none; margin-top: 20px"
+      >
+        <div style="font-size: 40px; margin-bottom: 12px">⚔️</div>
+        <h2
+          style="font-size: 20px; font-weight: bold; margin-bottom: 8px"
+          id="authGateTitle"
+        >
+          Login required
+        </h2>
+        <p class="text-muted" id="authGateText">
+          You need an account to create or join duels.
+        </p>
+        <div
+          style="
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            justify-content: center;
+          "
+        >
+          <a href="/login" class="btn btn-primary" id="authGateLogin">Log in</a>
+          <a href="/signup" class="btn btn-outline" id="authGateSignup"
+            >Sign up</a
+          >
+        </div>
+      </div>
+
+      <!-- Duel UI -->
+      <div
+        id="duelUI"
+        style="
+          display: none;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+          width: 100%;
+        "
+      >
+        <!-- Tabs -->
+        <div class="tab-bar" style="max-width: 420px; width: 100%">
+          <button
+            class="tab active"
+            id="tabCreate"
+            onclick="switchTab('create')"
+          >
+            ⚔️ <span id="tabCreateLabel">Create Duel</span>
+          </button>
+          <button class="tab" id="tabJoin" onclick="switchTab('join')">
+            🔗 <span id="tabJoinLabel">Join Duel</span>
+          </button>
+        </div>
+
+        <!-- CREATE TAB -->
+        <div class="card card-sm" id="createTab" style="width: 100%">
+          <h3
+            style="font-size: 18px; font-weight: bold; margin-bottom: 16px"
+            id="createTitle"
+          >
+            Set up your duel
+          </h3>
+
+          <div class="settings-row">
+            <span class="settings-label" id="lblWinCondition"
+              >Win condition</span
+            >
+            <select class="setting-select" id="winCondition">
+              <option value="rounds">Fixed rounds</option>
+              <option value="score">First to score</option>
+              <option value="infinite">Infinite</option>
+            </select>
+          </div>
+
+          <div class="settings-row" id="roundsRow">
+            <span class="settings-label" id="lblRounds">Rounds</span>
+            <select class="setting-select" id="roundCount">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="10">10</option>
+            </select>
+          </div>
+
+          <div class="settings-row" id="scoreRow" style="display: none">
+            <span class="settings-label" id="lblScoreTarget">Score target</span>
+            <select class="setting-select" id="scoreTarget">
+              <option value="200">200</option>
+              <option value="300" selected>300</option>
+              <option value="500">500</option>
+            </select>
+          </div>
+
+          <div class="settings-row">
+            <span class="settings-label" id="lblTimer">Round timer</span>
+            <select class="setting-select" id="timerSec">
+              <option value="30">30s</option>
+              <option value="60" selected>60s</option>
+              <option value="90">90s</option>
+              <option value="0">No limit</option>
+            </select>
+          </div>
+
+          <div id="createFlash"></div>
+          <button
+            class="btn btn-primary btn-full mt-16"
+            id="createBtn"
+            onclick="createDuel()"
+          >
+            <span id="createBtnLabel">Create duel</span>
+          </button>
+        </div>
+
+        <!-- JOIN TAB -->
+        <div
+          class="card card-sm"
+          id="joinTab"
+          style="display: none; width: 100%"
+        >
+          <h3
+            style="font-size: 18px; font-weight: bold; margin-bottom: 16px"
+            id="joinTitle"
+          >
+            Enter duel code
+          </h3>
+          <input
+            type="text"
+            id="codeInput"
+            maxlength="6"
+            placeholder="ABC123"
+            style="
+              text-transform: uppercase;
+              text-align: center;
+              font-size: 24px;
+              letter-spacing: 6px;
+              font-weight: bold;
+            "
+            oninput="this.value = this.value.toUpperCase()"
+            onkeydown="if (event.key === 'Enter') joinDuel();"
+          />
+          <div id="joinFlash"></div>
+          <button
+            class="btn btn-primary btn-full mt-16"
+            id="joinBtn"
+            onclick="joinDuel()"
+          >
+            <span id="joinBtnLabel">Join duel</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footerText">Built with ❤️ · </span>
+      <a href="x.com/@2christaken" id="footerLink" target="_blank">chris</a>
+    </footer>
+
+    <script src="/static/i18n.js"></script>
+    <script>
+      window.firebaseConfig = {{ firebaseConfig | tojson }};
+    </script>
+    <script src="/static/firebase.js"></script>
+    <script>
+      const lang = localStorage.getItem("talklike_lang") || "en";
+      document.getElementById("langSelect").value = lang;
+      applyPageLang(lang);
+
+      function setLang(l) {
+        localStorage.setItem("talklike_lang", l);
+        applyPageLang(l);
+      }
+
+      function applyPageLang(l) {
+        const T = TRANSLATIONS[l] || TRANSLATIONS["en"];
+        document.documentElement.lang = l;
+        document.documentElement.dir = ["ar"].includes(l) ? "rtl" : "ltr";
+        document.getElementById("footerText").textContent =
+          T.footer || "Built with ❤️ · ";
+        document.getElementById("footerLink").textContent =
+          T.footerLink || "chris";
+      }
+
+      // Win condition toggle
+      document
+        .getElementById("winCondition")
+        .addEventListener("change", function () {
+          document.getElementById("roundsRow").style.display =
+            this.value === "rounds" ? "flex" : "none";
+          document.getElementById("scoreRow").style.display =
+            this.value === "score" ? "flex" : "none";
+        });
+
+      function switchTab(tab) {
+        document.getElementById("createTab").style.display =
+          tab === "create" ? "block" : "none";
+        document.getElementById("joinTab").style.display =
+          tab === "join" ? "block" : "none";
+        document.getElementById("tabCreate").className =
+          "tab" + (tab === "create" ? " active" : "");
+        document.getElementById("tabJoin").className =
+          "tab" + (tab === "join" ? " active" : "");
+      }
+
+      // Firebase auth gate
+      onAuthStateChanged(function (user) {
+        if (user) {
+          document.getElementById("authGate").style.display = "none";
+          document.getElementById("duelUI").style.display = "flex";
+          renderAuthNav(user);
+        } else {
+          document.getElementById("authGate").style.display = "block";
+          document.getElementById("duelUI").style.display = "none";
+        }
+      });
+
+      function genCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "";
+        for (let i = 0; i < 6; i++)
+          code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+
+      async function fetchFreshConcept() {
+        const res = await fetch("/api/persona?lang=en");
+        if (!res.ok) throw new Error("Could not prepare the first round.");
+        const data = await res.json();
+        return data.concept;
+      }
+
+      async function createDuel() {
+        const btn = document.getElementById("createBtn");
+        btn.disabled = true;
+
+        const winCondition = document.getElementById("winCondition").value;
+        const roundCount = parseInt(
+          document.getElementById("roundCount").value,
+        );
+        const scoreTarget = parseInt(
+          document.getElementById("scoreTarget").value,
+        );
+        const timerSec = parseInt(document.getElementById("timerSec").value);
+        const code = genCode();
+        const user = getCurrentUser();
+
+        const duelData = {
+          code,
+          host: { uid: user.uid, username: user.displayName || "Player 1" },
+          guest: null,
+          settings: { winCondition, roundCount, scoreTarget, timerSec },
+          state: "waiting",
+          currentRound: 0,
+          scores: { host: 0, guest: 0 },
+          wins: { host: 0, guest: 0 },
+          rounds: [],
+          createdAt: Date.now(),
+        };
+
+        try {
+          await firestoreSet("duels", code, duelData);
+          window.location.href = `/duel/${code}`;
+        } catch (e) {
+          document.getElementById("createFlash").innerHTML =
+            `<div class="flash flash-error mt-12">${e.message}</div>`;
+          btn.disabled = false;
+        }
+      }
+
+      async function joinDuel() {
+        const code = document
+          .getElementById("codeInput")
+          .value.trim()
+          .toUpperCase();
+        const btn = document.getElementById("joinBtn");
+        if (code.length !== 6) {
+          document.getElementById("joinFlash").innerHTML =
+            `<div class="flash flash-error mt-12">Enter a 6-character code.</div>`;
+          return;
+        }
+        btn.disabled = true;
+
+        try {
+          const duel = await firestoreGet("duels", code);
+          if (!duel) throw new Error("Duel not found.");
+          if (duel.state !== "waiting")
+            throw new Error("This duel already started.");
+          if (duel.guest) throw new Error("This duel is full.");
+
+          const user = getCurrentUser();
+          if (duel.host.uid === user.uid) {
+            window.location.href = `/duel/${code}`;
+            return;
+          }
+
+          const guest = {
+            uid: user.uid,
+            username: user.displayName || "Player 2",
+          };
+          try {
+            const concept = await fetchFreshConcept();
+            await firestoreUpdate("duels", code, {
+              guest,
+              state: "round_active",
+              currentRound: 0,
+              rounds: [
+                {
+                  concept,
+                  hostAnswer: null,
+                  guestAnswer: null,
+                  scored: false,
+                  startedAt: Date.now(),
+                },
+              ],
+            });
+          } catch (startError) {
+            console.warn("Joined duel, but could not auto-start", startError);
+            await firestoreUpdate("duels", code, { guest });
+          }
+          window.location.href = `/duel/${code}`;
+        } catch (e) {
+          document.getElementById("joinFlash").innerHTML =
+            `<div class="flash flash-error mt-12">${e.message}</div>`;
+          btn.disabled = false;
+        }
+      }
+    </script>
+  </body>
+</html>

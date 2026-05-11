@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Leaderboard · Talk Like</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <style>
+      .tab-bar {
+        display: flex;
+        gap: 0;
+        border: 3px solid #222;
+        border-radius: 10px;
+        overflow: hidden;
+        max-width: 600px;
+        width: 100%;
+      }
+      .tab {
+        flex: 1;
+        padding: 9px;
+        text-align: center;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: bold;
+        background: #fff;
+        color: #888;
+        border: none;
+        cursor: pointer;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+      .tab.active {
+        background: #222;
+        color: #fff;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #bbb;
+        font-size: 14px;
+      }
+      .rank-medal {
+        font-size: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Talk <span>Like</span></a>
+      <div class="header-nav">
+        <a class="nav-link active" href="/leaderboard">🏆 Leaderboard</a>
+        <a class="nav-link" href="/duel">⚔️ Duel</a>
+        <span id="authNav"></span>
+        <select
+          class="lang-select"
+          id="langSelect"
+          onchange="setLang(this.value)"
+        >
+          <option value="en">🇬🇧 EN</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="pt">🇧🇷 PT</option>
+          <option value="ar">🇸🇦 AR</option>
+          <option value="zh">🇨🇳 ZH</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <div class="tab-bar">
+        <button class="tab active" onclick="switchTab('score')">
+          🎯 Top Scores
+        </button>
+        <button class="tab" onclick="switchTab('wins')">⚔️ Duel Wins</button>
+        <button class="tab" onclick="switchTab('played')">
+          🎮 Most Active
+        </button>
+      </div>
+
+      <div class="card card-wide" style="width: 100%">
+        <div id="lbLoading" class="empty-state">Loading...</div>
+        <table class="lb-table" id="lbTable" style="display: none">
+          <thead>
+            <tr>
+              <th style="width: 40px">#</th>
+              <th id="thPlayer">Player</th>
+              <th id="thValue" style="text-align: right">Score</th>
+              <th id="thGames" style="text-align: right">Games</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+        <div class="empty-state" id="lbEmpty" style="display: none">
+          No players yet. Be the first! 🎭
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footerText">Built with ❤️ · </span>
+      <a href="x.com/@2christaken" id="footerLink" target="_blank">chris</a>
+    </footer>
+
+    <script src="/static/i18n.js"></script>
+    <script>
+      window.firebaseConfig = {{ firebaseConfig | tojson }};
+    </script>
+    <script src="/static/firebase.js"></script>
+    <script>
+      const lang = localStorage.getItem("talklike_lang") || "en";
+      document.getElementById("langSelect").value = lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = ["ar"].includes(lang) ? "rtl" : "ltr";
+
+      function setLang(l) {
+        localStorage.setItem("talklike_lang", l);
+        location.reload();
+      }
+
+      let currentTab = "score";
+      let allUsers = [];
+
+      onAuthStateChanged(function (user) {
+        if (user) renderAuthNav(user);
+        loadLeaderboard();
+      });
+
+      async function loadLeaderboard() {
+        try {
+          allUsers = await firestoreGetAll("users");
+          renderTab(currentTab);
+        } catch (e) {
+          document.getElementById("lbLoading").textContent =
+            "Failed to load. Try again.";
+        }
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll(".tab").forEach((t, i) => {
+          t.className =
+            "tab" + (["score", "wins", "played"][i] === tab ? " active" : "");
+        });
+        renderTab(tab);
+      }
+
+      function renderTab(tab) {
+        document.getElementById("lbLoading").style.display = "none";
+
+        let sorted, valKey, valLabel, gamesLabel;
+        if (tab === "score") {
+          sorted = [...allUsers].sort(
+            (a, b) => (b.totalScore || 0) - (a.totalScore || 0),
+          );
+          valKey = "totalScore";
+          valLabel = "Total Score";
+          gamesLabel = "Duels";
+        } else if (tab === "wins") {
+          sorted = [...allUsers].sort(
+            (a, b) => (b.duelWins || 0) - (a.duelWins || 0),
+          );
+          valKey = "duelWins";
+          valLabel = "Wins";
+          gamesLabel = "Played";
+        } else {
+          sorted = [...allUsers].sort(
+            (a, b) => (b.duelsPlayed || 0) - (a.duelsPlayed || 0),
+          );
+          valKey = "duelsPlayed";
+          valLabel = "Duels Played";
+          gamesLabel = "Wins";
+        }
+
+        document.getElementById("thValue").textContent = valLabel;
+        document.getElementById("thGames").textContent = gamesLabel;
+
+        if (sorted.length === 0) {
+          document.getElementById("lbTable").style.display = "none";
+          document.getElementById("lbEmpty").style.display = "block";
+          return;
+        }
+
+        document.getElementById("lbTable").style.display = "table";
+        document.getElementById("lbEmpty").style.display = "none";
+
+        const medals = ["🥇", "🥈", "🥉"];
+        const tbody = document.getElementById("lbBody");
+        tbody.innerHTML = sorted
+          .slice(0, 50)
+          .map((u, i) => {
+            const rank =
+              i < 3
+                ? `<span class="rank-medal">${medals[i]}</span>`
+                : `<span class="lb-rank">${i + 1}</span>`;
+            const val = u[valKey] || 0;
+            const games =
+              tab === "score"
+                ? u.duelsPlayed || 0
+                : tab === "wins"
+                  ? u.duelsPlayed || 0
+                  : u.duelWins || 0;
+            return `<tr>
+        <td>${rank}</td>
+        <td><strong>${escHtml(u.username || "Player")}</strong></td>
+        <td style="text-align:right;font-weight:bold;color:#f4a261;">${val}</td>
+        <td style="text-align:right;color:#aaa;">${games}</td>
+      </tr>`;
+          })
+          .join("");
+      }
+
+      function escHtml(s) {
+        return s
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+    </script>
+  </body>
+</html>

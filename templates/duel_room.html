@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Duel Room · Talk Like</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <style>
+      .duel-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        max-width: 720px;
+        width: 100%;
+      }
+      .player-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border: 3px solid #222;
+        border-radius: 30px;
+        background: #fff;
+        font-size: 14px;
+        font-weight: bold;
+      }
+      .vs-label {
+        font-size: 20px;
+        font-weight: bold;
+        color: #ddd;
+      }
+      .scoreboard {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        max-width: 720px;
+        width: 100%;
+      }
+      .player-score {
+        text-align: center;
+        flex: 1;
+      }
+      .player-score-name {
+        font-size: 12px;
+        color: #888;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 4px;
+      }
+      .player-score-val {
+        font-size: 44px;
+        font-weight: bold;
+        color: #222;
+        line-height: 1;
+      }
+      .score-divider {
+        font-size: 28px;
+        color: #ddd;
+        font-weight: bold;
+      }
+      .round-indicator {
+        font-size: 12px;
+        color: #aaa;
+        text-align: center;
+        margin-top: 4px;
+      }
+
+      /* waiting */
+      #waitingScreen {
+        text-align: center;
+      }
+      .waiting-code {
+        font-size: 48px;
+        font-weight: bold;
+        letter-spacing: 10px;
+        color: #222;
+        background: #f9f9f9;
+        border: 3px solid #222;
+        border-radius: 14px;
+        padding: 18px 28px;
+        display: inline-block;
+        margin: 16px 0;
+      }
+      .copy-btn {
+        font-family: inherit;
+        font-size: 13px;
+        padding: 6px 16px;
+        border: 2px solid #222;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+      }
+      .copy-btn:hover {
+        background: #f9f9f9;
+      }
+
+      /* game phases */
+      .phase {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        width: 100%;
+      }
+      .phase.active {
+        display: flex;
+      }
+
+      /* input phase */
+      .timer-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+      }
+      .submitted-pill {
+        background: #2a9d8f;
+        color: #fff;
+        border-radius: 20px;
+        padding: 4px 14px;
+        font-size: 13px;
+        display: none;
+      }
+      .submitted-pill.show {
+        display: inline-block;
+      }
+      .waiting-opponent {
+        font-size: 13px;
+        color: #aaa;
+        font-style: italic;
+      }
+
+      /* result phase */
+      .result-columns {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px;
+        max-width: 720px;
+        width: 100%;
+        align-items: start;
+      }
+      @media (max-width: 560px) {
+        .result-columns {
+          grid-template-columns: 1fr;
+        }
+        .vs-col {
+          display: none;
+        }
+      }
+      .player-result-card {
+        background: #fff;
+        border: 3px solid #222;
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 4px 4px 0 #222;
+      }
+      .player-result-card.winner {
+        border-color: #f4a261;
+        box-shadow: 4px 4px 0 #f4a261;
+      }
+      .result-name {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #aaa;
+        margin-bottom: 6px;
+      }
+      .result-grade {
+        font-size: 36px;
+        font-weight: bold;
+      }
+      .result-score {
+        font-size: 28px;
+        font-weight: bold;
+        color: #222;
+      }
+      .result-verdict {
+        font-size: 12px;
+        color: #666;
+        font-style: italic;
+        margin-top: 6px;
+        line-height: 1.4;
+      }
+      .result-answer {
+        font-size: 12px;
+        color: #aaa;
+        margin-top: 8px;
+        padding: 8px;
+        background: #f9f9f9;
+        border-radius: 8px;
+        line-height: 1.4;
+      }
+      .vs-col {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: bold;
+        color: #ddd;
+        padding-top: 40px;
+      }
+      .battle-comment {
+        max-width: 720px;
+        width: 100%;
+        background: #fff8f0;
+        border: 2px solid #f4a261;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 14px;
+        color: #c27a3a;
+        font-style: italic;
+        text-align: center;
+      }
+      .next-round-btn {
+        max-width: 560px;
+        width: 100%;
+      }
+
+      /* finished */
+      #finishedScreen {
+        text-align: center;
+      }
+      .final-winner-box {
+        background: #f4a261;
+        color: #fff;
+        border: 3px solid #222;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 5px 5px 0 #222;
+        display: inline-block;
+        margin: 16px auto;
+        min-width: 240px;
+      }
+      .final-winner-label {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        opacity: 0.8;
+      }
+      .final-winner-name {
+        font-size: 32px;
+        font-weight: bold;
+        margin-top: 4px;
+      }
+      .final-winner-score {
+        font-size: 18px;
+        margin-top: 4px;
+        opacity: 0.9;
+      }
+      .tie-box {
+        background: #457b9d;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="/">Talk <span>Like</span></a>
+      <div class="header-nav">
+        <span id="authNav"></span>
+        <select
+          class="lang-select"
+          id="langSelect"
+          onchange="setLang(this.value)"
+        >
+          <option value="en">🇬🇧 EN</option>
+          <option value="fr">🇫🇷 FR</option>
+          <option value="es">🇪🇸 ES</option>
+          <option value="pt">🇧🇷 PT</option>
+          <option value="ar">🇸🇦 AR</option>
+          <option value="zh">🇨🇳 ZH</option>
+        </select>
+      </div>
+    </header>
+
+    <main>
+      <!-- ── WAITING ── -->
+      <div id="waitingScreen" class="phase active" style="gap: 16px">
+        <div
+          class="card"
+          style="text-align: center; max-width: 480px; width: 100%"
+        >
+          <div style="font-size: 14px; color: #aaa; margin-bottom: 8px">
+            ⚔️ Duel Code
+          </div>
+          <div class="waiting-code" id="duelCodeDisplay">------</div>
+          <p style="font-size: 13px; color: #888; margin-bottom: 12px">
+            Share this code with your opponent
+          </p>
+          <button class="copy-btn" onclick="copyCode()">📋 Copy link</button>
+          <hr class="divider" />
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              justify-content: center;
+            "
+          >
+            <span class="status-dot dot-orange" id="guestDot"></span>
+            <span style="font-size: 14px; color: #888" id="waitingText"
+              >Waiting for opponent...</span
+            >
+          </div>
+        </div>
+        <div
+          class="card"
+          style="max-width: 480px; width: 100%; font-size: 13px; color: #888"
+        >
+          <div style="margin-bottom: 8px; font-weight: bold; color: #555">
+            ⚙️ Duel settings
+          </div>
+          <div id="settingsSummary"></div>
+        </div>
+      </div>
+
+      <!-- ── SCOREBOARD (shown during game) ── -->
+      <div class="scoreboard" id="scoreboard" style="display: none">
+        <div class="player-score">
+          <div class="player-score-name" id="hostNameScore">You</div>
+          <div class="player-score-val" id="hostScoreVal">0</div>
+          <div class="round-indicator" id="hostWins"></div>
+        </div>
+        <div class="score-divider">·</div>
+        <div class="player-score">
+          <div class="player-score-val" id="guestScoreVal">0</div>
+          <div class="player-score-name" id="guestNameScore">Opponent</div>
+          <div class="round-indicator" id="guestWins"></div>
+        </div>
+      </div>
+
+      <!-- ── INPUT PHASE ── -->
+      <div class="phase" id="inputPhase">
+        <div class="card persona-card" style="max-width: 560px; width: 100%">
+          <div class="persona-sublabel">Round <span id="roundNum">1</span></div>
+          <span class="persona-emoji" id="personaEmoji">🎭</span>
+          <div class="persona-prefix" id="talkLikePrefix">Talk like</div>
+          <div class="persona-name" id="personaName">Loading...</div>
+        </div>
+
+        <div class="timer-row">
+          <div class="timer-ring" id="timerRing" style="display: none">60</div>
+        </div>
+
+        <div
+          style="
+            max-width: 560px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+          "
+          id="inputArea"
+        >
+          <textarea
+            id="userInput"
+            rows="4"
+            placeholder="Write as this persona..."
+            oninput="onInput()"
+            onkeydown="
+              if (event.ctrlKey && event.key === 'Enter') doSubmitDuel();
+            "
+          ></textarea>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+            "
+          >
+            <span style="font-size: 12px; color: #bbb" id="charHint"></span>
+            <button
+              class="btn btn-primary"
+              id="sendBtn"
+              onclick="doSubmitDuel()"
+              disabled
+            >
+              Send
+            </button>
+          </div>
+        </div>
+
+        <div id="waitingOpponent" style="display: none; text-align: center">
+          <div class="spinner" style="font-size: 24px">⏳</div>
+          <div class="waiting-opponent mt-8">Waiting for opponent...</div>
+        </div>
+      </div>
+
+      <!-- ── RESULT PHASE ── -->
+      <div class="phase" id="resultPhase">
+        <div
+          class="battle-comment"
+          id="battleComment"
+          style="display: none"
+        ></div>
+        <div class="result-columns" id="resultColumns">
+          <div class="player-result-card" id="hostResult">
+            <div class="result-name" id="hostResultName">You</div>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div class="result-grade" id="hostGrade">-</div>
+              <div class="result-score" id="hostScore">0</div>
+            </div>
+            <div class="result-verdict" id="hostVerdict"></div>
+            <div class="result-answer" id="hostAnswer"></div>
+          </div>
+          <div class="vs-col">VS</div>
+          <div class="player-result-card" id="guestResult">
+            <div class="result-name" id="guestResultName">Opponent</div>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div class="result-grade" id="guestGrade">-</div>
+              <div class="result-score" id="guestScore">0</div>
+            </div>
+            <div class="result-verdict" id="guestVerdict"></div>
+            <div class="result-answer" id="guestAnswer"></div>
+          </div>
+        </div>
+        <button
+          class="btn btn-primary next-round-btn"
+          id="nextRoundBtn"
+          onclick="nextRound()"
+          style="display: none"
+        >
+          Next Round →
+        </button>
+      </div>
+
+      <!-- ── FINISHED ── -->
+      <div class="phase" id="finishedScreen">
+        <div id="winnerDisplay"></div>
+        <div
+          style="
+            max-width: 480px;
+            width: 100%;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+          "
+        >
+          <a href="/" class="btn btn-outline">🏠 Home</a>
+          <a href="/duel" class="btn btn-primary">⚔️ New Duel</a>
+          <a href="/leaderboard" class="btn btn-orange">🏆 Leaderboard</a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span>Built with ❤️ · </span>
+      <a href="x.com/@2christaken" target="_blank">chris</a>
+    </footer>
+
+    <script src="/static/i18n.js"></script>
+    <script>
+      window.firebaseConfig = {{ firebaseConfig | tojson }};
+    </script>
+    <script src="/static/firebase.js"></script>
+    <script>
+      // ── CONFIG ──
+      const DUEL_CODE = "{{ code }}";
+      const lang = localStorage.getItem("talklike_lang") || "en";
+      const T = TRANSLATIONS[lang] || TRANSLATIONS["en"];
+
+      document.getElementById("duelCodeDisplay").textContent = DUEL_CODE;
+      document.getElementById("langSelect").value = lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = ["ar"].includes(lang) ? "rtl" : "ltr";
+
+      function setLang(l) {
+        localStorage.setItem("talklike_lang", l);
+        location.reload();
+      }
+
+      // ── STATE ──
+      let duel = null;
+      let myRole = null; // "host" | "guest"
+      let myUser = null;
+      let timerInterval = null;
+      let mySubmitted = false;
+      let lastRoundHandled = -1;
+      let currentPersona = null; // { concept, label, emoji }
+
+      // ── BOOT ──
+      onAuthStateChanged(async function (user) {
+        if (!user) {
+          window.location.href = "/login";
+          return;
+        }
+        myUser = user;
+        renderAuthNav(user);
+        firestoreListen("duels", DUEL_CODE, onDuelUpdate);
+      });
+
+      // ── MAIN LISTENER ──
+      function onDuelUpdate(data) {
+        if (!data) {
+          alert("Duel not found.");
+          window.location.href = "/duel";
+          return;
+        }
+        duel = data;
+
+        if (!myRole) {
+          if (duel.host.uid === myUser.uid) myRole = "host";
+          else if (duel.guest && duel.guest.uid === myUser.uid)
+            myRole = "guest";
+          else myRole = "spectator";
+        }
+
+        if (duel.state === "waiting") {
+          renderWaiting();
+          if (myRole === "host" && duel.guest) startGame();
+        } else if (duel.state === "round_active") {
+          renderGame();
+          if (duel.currentRound !== lastRoundHandled) {
+            lastRoundHandled = duel.currentRound;
+            renderRound();
+          }
+          // Both submitted → host scores
+          const rd = duel.rounds[duel.currentRound];
+          if (
+            rd &&
+            rd.hostAnswer &&
+            rd.guestAnswer &&
+            !rd.scored &&
+            myRole === "host"
+          ) {
+            scoreRound(rd);
+          }
+        } else if (duel.state === "round_result") {
+          renderGame();
+          renderRoundResult();
+        } else if (duel.state === "finished") {
+          renderGame();
+          renderFinished();
+        }
+      }
+
+      // ── WAITING ──
+      function renderWaiting() {
+        showPhase("waitingScreen");
+        document.getElementById("duelCodeDisplay").textContent = DUEL_CODE;
+        if (duel.guest) {
+          document.getElementById("waitingText").textContent =
+            duel.guest.username + " joined!";
+          document.getElementById("guestDot").className =
+            "status-dot dot-green";
+        }
+        const s = duel.settings;
+        let summary =
+          s.winCondition === "rounds"
+            ? `${s.roundCount} rounds`
+            : s.winCondition === "score"
+              ? `First to ${s.scoreTarget} pts`
+              : "Infinite rounds";
+        summary += ` · Timer: ${s.timerSec > 0 ? s.timerSec + "s" : "None"}`;
+        document.getElementById("settingsSummary").textContent = summary;
+      }
+
+      function copyCode() {
+        navigator.clipboard.writeText(window.location.href).then(() => {
+          const btn = document.querySelector(".copy-btn");
+          btn.textContent = "✅ Copied!";
+          setTimeout(() => (btn.textContent = "📋 Copy link"), 2000);
+        });
+      }
+
+      // ── START GAME (host picks concept, stores it in Firestore) ──
+      async function startGame() {
+        if (duel.state !== "waiting") return;
+        const concept = await fetchFreshConcept([]);
+        const round0 = {
+          concept,
+          hostAnswer: null,
+          guestAnswer: null,
+          scored: false,
+          startedAt: Date.now(),
+        };
+        await firestoreUpdate("duels", DUEL_CODE, {
+          state: "round_active",
+          currentRound: 0,
+          rounds: [round0],
+        });
+      }
+
+      // ── GAME SCOREBOARD ──
+      function renderGame() {
+        document.getElementById("scoreboard").style.display = "flex";
+        document.getElementById("hostNameScore").textContent =
+          duel.host.username;
+        document.getElementById("guestNameScore").textContent = duel.guest
+          ? duel.guest.username
+          : "Opponent";
+        document.getElementById("hostScoreVal").textContent =
+          duel.scores.host || 0;
+        document.getElementById("guestScoreVal").textContent =
+          duel.scores.guest || 0;
+        document.getElementById("hostWins").textContent =
+          `${duel.wins.host || 0} W`;
+        document.getElementById("guestWins").textContent =
+          `${duel.wins.guest || 0} W`;
+        renderAuthNav(myUser);
+      }
+
+      // ── RENDER ROUND ──
+      // Each player independently fetches the localised persona for their language.
+      // The concept (English key) is stored in Firestore; each client localises it.
+      async function renderRound() {
+        showPhase("inputPhase");
+        mySubmitted = false;
+        document.getElementById("userInput").value = "";
+        document.getElementById("sendBtn").disabled = true;
+        document.getElementById("charHint").textContent = "";
+        document.getElementById("inputArea").style.display = "flex";
+        document.getElementById("waitingOpponent").style.display = "none";
+        document.getElementById("personaEmoji").textContent = "⏳";
+        document.getElementById("personaName").textContent = "...";
+
+        const rd = duel.rounds[duel.currentRound];
+        document.getElementById("roundNum").textContent = duel.currentRound + 1;
+
+        // Localise persona for this player's language
+        const persona = await fetchPersonaByConcept(rd.concept, lang);
+        currentPersona = persona;
+        document.getElementById("personaEmoji").textContent = persona.emoji;
+        document.getElementById("personaName").textContent = persona.label;
+        document.getElementById("talkLikePrefix").textContent =
+          T.talkLikePrefix || "Talk like";
+
+        // Timer
+        clearInterval(timerInterval);
+        const timerSec = duel.settings.timerSec;
+        const timerEl = document.getElementById("timerRing");
+        if (timerSec > 0) {
+          timerEl.style.display = "flex";
+          const startedAt = rd.startedAt || Date.now();
+          function tick() {
+            const remaining = Math.max(
+              0,
+              timerSec - Math.floor((Date.now() - startedAt) / 1000),
+            );
+            timerEl.textContent = remaining;
+            timerEl.className =
+              "timer-ring" +
+              (remaining <= 5 ? " danger" : remaining <= 15 ? " warn" : "");
+            if (remaining === 0) {
+              clearInterval(timerInterval);
+              if (!mySubmitted) autoSubmit();
+            }
+          }
+          tick();
+          timerInterval = setInterval(tick, 500);
+        } else {
+          timerEl.style.display = "none";
+        }
+      }
+
+      // ── PERSONA FETCH ──
+      // Fetches a fresh random concept (used by host to pick next round).
+      async function fetchFreshConcept(usedConcepts) {
+        const exclude = usedConcepts.join(",");
+        const res = await fetch(
+          `/api/persona?lang=en&exclude=${encodeURIComponent(exclude)}`,
+        );
+        const data = await res.json();
+        return data.concept; // only store the concept in Firestore
+      }
+
+      // Localises a stored concept for the current player's language.
+      async function fetchPersonaByConcept(concept, l) {
+        const res = await fetch(
+          `/api/persona/concept/${encodeURIComponent(concept)}?lang=${encodeURIComponent(l)}`,
+        );
+        return res.json(); // { concept, label, emoji, lang }
+      }
+
+      // ── INPUT ──
+      function onInput() {
+        const len = document.getElementById("userInput").value.trim().length;
+        document.getElementById("sendBtn").disabled = len < 5;
+        document.getElementById("charHint").textContent =
+          len < 5 ? `${5 - len} more chars` : "⌘↵ to submit";
+      }
+
+      async function doSubmitDuel() {
+        if (mySubmitted) return;
+        const text = document.getElementById("userInput").value.trim();
+        if (text.length < 5) return;
+        mySubmitted = true;
+        clearInterval(timerInterval);
+
+        document.getElementById("inputArea").style.display = "none";
+        document.getElementById("waitingOpponent").style.display = "block";
+        document.getElementById("timerRing").style.display = "none";
+
+        const field = myRole === "host" ? "hostAnswer" : "guestAnswer";
+        const roundPath = `rounds.${duel.currentRound}.${field}`;
+        await firestoreUpdate("duels", DUEL_CODE, { [roundPath]: text });
+      }
+
+      async function autoSubmit() {
+        if (mySubmitted) return;
+        document.getElementById("userInput").value = "(time's up)";
+        await doSubmitDuel();
+      }
+
+      // ── SCORE ROUND (host only, uses English concept for AI context) ──
+      async function scoreRound(rd) {
+        // Host localises in English for scoring context; AI uses concept for semantic grounding
+        const personaEn = await fetchPersonaByConcept(rd.concept, "en");
+        try {
+          const res = await fetch("/api/duel/score", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              concept: rd.concept,
+              persona_label: personaEn.label,
+              player_a_text: rd.hostAnswer,
+              player_b_text: rd.guestAnswer,
+              lang,
+            }),
+          });
+          const result = await res.json();
+
+          const newHostScore = (duel.scores.host || 0) + result.player_a.score;
+          const newGuestScore =
+            (duel.scores.guest || 0) + result.player_b.score;
+          const hostWins =
+            (duel.wins.host || 0) + (result.winner === "a" ? 1 : 0);
+          const guestWins =
+            (duel.wins.guest || 0) + (result.winner === "b" ? 1 : 0);
+
+          const s = duel.settings;
+          let finished = false;
+          if (s.winCondition === "rounds")
+            finished = duel.rounds.length >= s.roundCount;
+          else if (s.winCondition === "score")
+            finished =
+              newHostScore >= s.scoreTarget || newGuestScore >= s.scoreTarget;
+
+          const rp = `rounds.${duel.currentRound}`;
+          await firestoreUpdate("duels", DUEL_CODE, {
+            [`${rp}.result`]: result,
+            [`${rp}.scored`]: true,
+            "scores.host": newHostScore,
+            "scores.guest": newGuestScore,
+            "wins.host": hostWins,
+            "wins.guest": guestWins,
+            state: finished ? "finished" : "round_result",
+          });
+
+          if (finished)
+            saveLeaderboard(newHostScore, newGuestScore, hostWins, guestWins);
+        } catch (e) {
+          console.error("Scoring failed", e);
+        }
+      }
+
+      // ── ROUND RESULT ──
+      function renderRoundResult() {
+        showPhase("resultPhase");
+        const rd = duel.rounds[duel.currentRound];
+        if (!rd || !rd.result) return;
+        const r = rd.result;
+
+        document.getElementById("hostResultName").textContent =
+          duel.host.username;
+        document.getElementById("guestResultName").textContent = duel.guest
+          ? duel.guest.username
+          : "Opponent";
+
+        renderPlayerResult("host", r.player_a, rd.hostAnswer);
+        renderPlayerResult("guest", r.player_b, rd.guestAnswer);
+
+        document.getElementById("hostResult").className =
+          "player-result-card" + (r.winner === "a" ? " winner" : "");
+        document.getElementById("guestResult").className =
+          "player-result-card" + (r.winner === "b" ? " winner" : "");
+
+        if (r.battle_comment) {
+          const bc = document.getElementById("battleComment");
+          bc.textContent = `💬 "${r.battle_comment}"`;
+          bc.style.display = "block";
+        }
+
+        const nextBtn = document.getElementById("nextRoundBtn");
+        nextBtn.style.display = myRole === "host" ? "block" : "none";
+        nextBtn.textContent = "Next Round →";
+      }
+
+      function renderPlayerResult(side, data, answer) {
+        const color = GRADE_COLORS[data.grade] || "#222";
+        document.getElementById(`${side}Grade`).textContent = data.grade;
+        document.getElementById(`${side}Grade`).style.color = color;
+        document.getElementById(`${side}Score`).textContent =
+          data.score + " pts";
+        document.getElementById(`${side}Verdict`).textContent =
+          `"${data.verdict}"`;
+        document.getElementById(`${side}Answer`).textContent = answer || "";
+      }
+
+      // ── NEXT ROUND (host only) ──
+      async function nextRound() {
+        const usedConcepts = duel.rounds.map((r) => r.concept);
+        const concept = await fetchFreshConcept(usedConcepts);
+        const nextIdx = duel.currentRound + 1;
+        const newRound = {
+          concept,
+          hostAnswer: null,
+          guestAnswer: null,
+          scored: false,
+          startedAt: Date.now(),
+        };
+
+        await firestoreUpdate("duels", DUEL_CODE, {
+          state: "round_active",
+          currentRound: nextIdx,
+          rounds: [...duel.rounds, newRound],
+        });
+      }
+
+      // ── FINISHED ──
+      function renderFinished() {
+        clearInterval(timerInterval);
+        showPhase("finishedScreen");
+        const hs = duel.scores.host || 0;
+        const gs = duel.scores.guest || 0;
+        const winner =
+          hs > gs
+            ? duel.host.username
+            : gs > hs
+              ? duel.guest
+                ? duel.guest.username
+                : "Opponent"
+              : null;
+        const box = document.getElementById("winnerDisplay");
+        if (winner) {
+          box.innerHTML = `<div class="final-winner-box">
+        <div class="final-winner-label">🏆 Winner</div>
+        <div class="final-winner-name">${winner}</div>
+        <div class="final-winner-score">${Math.max(hs, gs)} pts · ${Math.max(duel.wins.host || 0, duel.wins.guest || 0)} rounds won</div>
+      </div>`;
+        } else {
+          box.innerHTML = `<div class="final-winner-box tie-box">
+        <div class="final-winner-label">🤝 Tie!</div>
+        <div class="final-winner-name">${hs} pts each</div>
+      </div>`;
+        }
+      }
+
+      // ── LEADERBOARD SAVE ──
+      async function saveLeaderboard(
+        hostScore,
+        guestScore,
+        hostWins,
+        guestWins,
+      ) {
+        try {
+          const myScore = myRole === "host" ? hostScore : guestScore;
+          const myWins = myRole === "host" ? hostWins : guestWins;
+          const oppWins = myRole === "host" ? guestWins : hostWins;
+          const uid = myUser.uid;
+          const existing = (await firestoreGet("users", uid)) || {};
+          await firestoreSet("users", uid, {
+            ...existing,
+            uid,
+            username: myUser.displayName || "Player",
+            totalScore: (existing.totalScore || 0) + myScore,
+            duelWins: (existing.duelWins || 0) + (myWins > oppWins ? 1 : 0),
+            duelsPlayed: (existing.duelsPlayed || 0) + 1,
+            updatedAt: Date.now(),
+          });
+        } catch (e) {
+          console.warn("Leaderboard save failed", e);
+        }
+      }
+
+      // ── UTIL ──
+      function showPhase(id) {
+        [
+          "waitingScreen",
+          "inputPhase",
+          "resultPhase",
+          "finishedScreen",
+        ].forEach((p) => {
+          const el = document.getElementById(p);
+          el.classList.remove("active");
+          el.style.display = "";
+        });
+        const t = document.getElementById(id);
+        t.classList.add("active");
+        t.style.display = "flex";
+      }
+    </script>
+  </body>
+</html>
